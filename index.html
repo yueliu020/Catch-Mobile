@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#edf2e8" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/app-icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <title>Catch Mobile</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>✓ Catch</strong><button id="account">账户</button>
+      </header>
+      <section class="hero">
+        <span id="plant"></span><small>今日投入</small>
+        <h1 id="total">0 分钟</h1>
+        <progress id="progress" max="60" value="0"></progress
+        ><small id="goalLabel">每日目标 60 分钟</small>
+        <details>
+          <summary>植物与目标</summary>
+          <label
+            >今日植物
+            <select id="species">
+              <option value="sprout">绿芽</option>
+              <option value="tulip">郁金香</option>
+              <option value="sunflower">向日葵</option>
+              <option value="corn">玉米</option>
+              <option value="strawberry">草莓</option>
+            </select></label
+          >
+          <button id="choose">选定</button
+          ><label
+            >每日目标（分钟，留空关闭）<input
+              id="goal"
+              type="number"
+              min="1"
+              max="1440"
+              step="1" /></label
+          ><button id="saveGoal">保存目标</button>
+        </details>
+      </section>
+      <nav>
+        <button data-page="todos">待办</button
+        ><button data-page="focus">正在做</button
+        ><button data-page="history">时间轴</button>
+      </nav>
+      <section id="todos">
+        <form id="add">
+          <input
+            id="task"
+            maxlength="80"
+            required
+            placeholder="随时记录一个待办…"
+          /><button>添加</button>
+        </form>
+        <div id="list"></div>
+      </section>
+      <section id="focus" hidden>
+        <select id="activity" aria-label="当前事项"></select
+        ><input
+          id="focusName"
+          maxlength="200"
+          placeholder="新事项名称，留空继续所选事项"
+        />
+        <h1 id="clock">00:00:00</h1>
+        <button id="start">开始 / 继续</button> <button id="pause">暂停</button>
+        <button id="finish">完成</button>
+      </section>
+      <section id="history" hidden>
+        <label>时间轴日期 <input id="timelineDay" type="date" /></label>
+        <div id="records"></div>
+        <h3>已完成事项</h3>
+        <div id="completed"></div>
+      </section>
+      <p id="status" role="status">本地模式</p>
+      <dialog id="todoEditor">
+        <form id="saveTodoEdit">
+          <label for="todoTitle">修改待办</label>
+          <input id="todoTitle" maxlength="80" required autofocus />
+          <button type="submit">保存</button>
+          <button type="button" id="cancelTodoEdit">取消</button>
+        </form>
+      </dialog>
+      <dialog id="login">
+        <form id="auth">
+          <h2>云端账户</h2>
+          <input id="email" type="email" placeholder="邮箱" required /><input
+            id="password"
+            type="password"
+            minlength="8"
+            placeholder="密码（至少8位）"
+            required
+          /><button>登录</button><button type="button" id="signup">注册</button>
+        </form>
+        <button id="export">导出本机记录与备份</button
+        ><button id="logout">退出账户</button><button id="close">关闭</button>
+      </dialog>
+      <footer>非官方 Catch 移动版 · <a href="LICENSE">MIT</a></footer>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
