@@ -215,27 +215,10 @@ function tick() {
     : "每日目标已关闭";
   $("progress").max = goal || 60;
   $("progress").value = ms / 60000;
-  const day = doc.growth.days[localDay()],
-    plant = day?.plant || doc.growth.preferredPlant,
-    style = $("plant").style;
-  const sprout = plant === "sprout",
-    col = sprout
-      ? [0, 8, 17, 26, 35][stage]
-      : (["corn", "strawberry"].includes(plant)
-          ? [5, 4, 3, 2, 1]
-          : [11, 10, 9, 8, 7])[stage];
-  style.backgroundImage =
-    "url(./assets/" +
-    (sprout
-      ? "sprout/growing-plant-sprite.png"
-      : "plants/Crop_Spritesheet.png") +
-    ")";
-  style.backgroundSize = sprout ? "4880px 80px" : "960px 800px";
-  style.backgroundPosition =
-    -80 * col +
-    "px " +
-    -80 * ({ tulip: 1, sunflower: 9, corn: 9, strawberry: 6 }[plant] || 0) +
-    "px";
+  const day = doc.growth.days[localDay()];
+  const portrait = $("plant");
+  const portraitPath = `./assets/focus-portraits/${stage}.png`;
+  if (portrait.getAttribute("src") !== portraitPath) portrait.src = portraitPath;
   if (day && !day.celebratedAt && goal && ratio >= 1 && !celebrating) {
     celebrating = true;
     change((d) => {

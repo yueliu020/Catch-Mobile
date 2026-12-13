@@ -1,4 +1,4 @@
-const CACHE = "catch-mobile-sync-3.1.0-r3";
+const CACHE = "catch-mobile-sync-3.1.0-portraits-r2";
 const FILES = [
   "./",
   "./index.html",
@@ -14,10 +14,17 @@ const FILES = [
   "./assets/app-icon.png",
   "./assets/sprout/growing-plant-sprite.png",
   "./assets/plants/Crop_Spritesheet.png",
+  "./assets/focus-portraits/0.png",
+  "./assets/focus-portraits/1.png",
+  "./assets/focus-portraits/2.png",
+  "./assets/focus-portraits/3.png",
+  "./assets/focus-portraits/4.png",
   "./LICENSE",
 ];
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))),
+  e.waitUntil(caches.open(CACHE).then((cache) =>
+    cache.addAll(FILES.map((file) => new Request(new URL(file, self.location.href), { cache: "reload" }))),
+  )),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
