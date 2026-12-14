@@ -194,6 +194,35 @@ export function merge(base, local, remote) {
   );
   return { doc: d, conflict };
 }
+export function overnightFocus(doc, now = Date.now()) {
+  const activity = doc.tracking.activities.find((a) => a.status === "running");
+  if (!activity) return null;
+  const dayEnd = new Date(activity.segments.at(-1).start);
+  dayEnd.setHours(24, 0, 0, 0);
+  return +dayEnd <= now ? { activity, dayEnd: +dayEnd } : null;
+}
+
+export function stopFocus(activity, at, finish, reason = "manual") {
+  const time = new Date(at).toISOString();
+  for (const session of activity.sessions) {
+    if (session.endTime) continue;
+    session.endTime = time;
+    for (const part of session.segments) part.end ??= time;
+  }
+  activity.segments = activity.sessions.flatMap((session) => session.segments);
+  activity.status = finish ? "completed" : "paused";
+  activity.updatedAt = time;
+  activity.endTime = finish ? time : null;
+  activity.pauseReason = finish ? null : reason;
+}
+
+export function pauseOvernight(doc, now = Date.now()) {
+  const expired = overnightFocus(doc, now);
+  if (!expired) return false;
+  stopFocus(expired.activity, expired.dayEnd, false, "day-rollover");
+  return true;
+}
+
 export function investment(doc, from, to, now = Date.now()) {
   return doc.tracking.activities.reduce(
     (sum, a) =>

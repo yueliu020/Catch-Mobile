@@ -1,4 +1,7 @@
-import { domain, empty, focusRow, investment, localDay } from "./model.js";
+import {
+  domain, empty, focusRow, investment, localDay, overnightFocus, pauseOvernight,
+  stopFocus,
+} from "./model.js";
 import { exchange, login, refresh, request } from "./cloud.js";
 import { get, set, frame, edit, apply, backups } from "./storage.js";
 const $ = (id) => document.getElementById(id),
@@ -7,6 +10,7 @@ let session,
   scope,
   doc = empty(),
   syncing = false;
+let displayedDay = localDay();
 const status = (s) => ($("status").textContent = s);
 async function reloadScope() {
   session = await get("session");
@@ -14,8 +18,12 @@ async function reloadScope() {
   await reload();
 }
 async function reload() {
-  const owner = scope,
+  const owner = scope;
+  let state = await frame(owner);
+  if (overnightFocus(state.doc)) {
+    await edit(owner, pauseOvernight);
     state = await frame(owner);
+  }
   if (scope === owner) {
     doc = state.doc;
     render();
@@ -28,7 +36,10 @@ const changes = new BroadcastChannel("catch-v2");
 changes.onmessage = () => reloadScope().catch(fail);
 async function change(fn) {
   const owner = scope;
-  await edit(owner, fn);
+  await edit(owner, (data) => {
+    pauseOvernight(data);
+    fn(data);
+  });
   changes.postMessage("data");
   await reload();
   void sync();
@@ -85,6 +96,9 @@ const active = (d) =>
   remaining(d).find((a) => a.id === $("activity").value) ||
   remaining(d)[0];
 function render() {
+  const day = localDay();
+  if ($("timelineDay").value === displayedDay) $("timelineDay").value = day;
+  displayedDay = day;
   $("account").textContent = session?.user.email || "账户";
   const list = $("list");
   list.replaceChildren();
@@ -154,7 +168,7 @@ function render() {
     .filter(
       ({ part }) =>
         Date.parse(part.start) < +next &&
-        (part.end ? Date.parse(part.end) : Date.now()) >= from,
+        (part.end ? Date.parse(part.end) : Date.now()) > from,
     )
     .sort((a, b) => Date.parse(b.part.start) - Date.parse(a.part.start));
   const time = (v) =>
@@ -181,10 +195,10 @@ function render() {
       localDay(new Date(a.endTime)) + " · " + a.name + " · " + fmt(elapsed(a));
     history.append(p);
   }
-  const day = doc.growth.days[localDay()];
-  $("choose").disabled = !!day;
-  $("species").disabled = !!day;
-  $("species").value = day?.plant || doc.growth.preferredPlant;
+  const plantDay = doc.growth.days[day];
+  $("choose").disabled = !!plantDay;
+  $("species").disabled = !!plantDay;
+  $("species").value = plantDay?.plant || doc.growth.preferredPlant;
   if (document.activeElement !== $("goal"))
     $("goal").value = doc.growth.goalMinutes ?? "";
   tick();
@@ -201,6 +215,13 @@ const elapsed = (a) =>
   );
 let celebrating = false;
 function tick() {
+  if (displayedDay !== localDay()) {
+    const day = localDay();
+    if ($("timelineDay").value === displayedDay) $("timelineDay").value = day;
+    displayedDay = day;
+    void reload().then(sync).catch(fail);
+    return;
+  }
   const a = active(doc);
   $("clock").textContent = fmt(a ? elapsed(a) : 0);
   const today = new Date();
@@ -304,24 +325,13 @@ function stop(finish) {
   return change((d) => {
     const a = active(d);
     if (!a || (!finish && a.status === "paused")) return;
-    const t = new Date(
-      Math.max(
-        Date.now(),
-        Date.parse(
-          a.segments.at(-1)?.end || a.segments.at(-1)?.start || a.startTime,
-        ),
+    const t = Math.max(
+      Date.now(),
+      Date.parse(
+        a.segments.at(-1)?.end || a.segments.at(-1)?.start || a.startTime,
       ),
-    ).toISOString();
-    for (const s of a.sessions)
-      if (!s.endTime) {
-        s.endTime = t;
-        for (const part of s.segments) part.end ??= t;
-      }
-    a.segments = a.sessions.flatMap((s) => s.segments);
-    a.status = finish ? "completed" : "paused";
-    a.updatedAt = t;
-    a.endTime = finish ? t : null;
-    a.pauseReason = finish ? null : "manual";
+    );
+    stopFocus(a, t, finish);
   });
 }
 $("pause").onclick = () => stop(false).catch(fail);

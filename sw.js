@@ -1,4 +1,4 @@
-const CACHE = "catch-mobile-sync-3.1.0-portraits-r2";
+const CACHE = "catch-mobile-sync-3.1.0-daily-reset-r1";
 const FILES = [
   "./",
   "./index.html",
